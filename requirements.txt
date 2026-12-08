@@ -1,7 +1,14 @@
+# --- original pins (unchanged; models in ./models were trained with these) ---
 opencv-python==4.10.0.84
-mediapipe==0.10.21
+mediapipe==0.10.21          # latest 0.10.x Windows Python 3.12 wheel with legacy mp.solutions FaceMesh API
 scikit-image==0.24.0
 scikit-learn==1.5.1
 pandas==2.2.2
 numpy==1.26.4
 joblib==1.4.2
+# --- new for the web dashboard ---
+streamlit>=1.37,<1.45       # st.fragment(run_every=...) needs >= 1.37; <1.45 keeps protobuf<5 for MediaPipe
+protobuf>=4.25.3,<5         # required by mediapipe 0.10.21 (protobuf 5+ breaks mp.solutions)
+streamlit-webrtc>=0.47,<0.60 # live webcam feed with server-side frame processing
+av>=11.0.0                  # video frame container used by streamlit-webrtc
+Pillow>=10.0.0              # animated-GIF incident clips

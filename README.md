@@ -1,44 +1,43 @@
-# AI-Based Learner Engagement Monitoring System
+# AI-Based Learner Engagement Monitoring & Proctoring System
 
-An AI-powered learner engagement monitoring system combining computer vision, image and video processing (IVP), machine learning, and agentic AI to analyse learner behaviour in real time and generate adaptive learning interventions.
+An AI-powered learner engagement monitoring and online proctoring system combining computer vision, image and video processing (IVP), machine learning, and agentic AI inside a dual-portal **Streamlit** web application for both **Students** and **Teachers/Proctors**.
 
 ---
 
 ## 1. Project Overview
 
-Online and self-paced learning environments lack the visual feedback cues that instructors rely on in physical classrooms to tell whether a student is focused, bored, confused, or frustrated. This project implements an end-to-end real-time monitoring pipeline that processes live webcam or recorded video frames through classical Image & Video Processing (IVP) techniques and MediaPipe Face Mesh landmark analysis, predicts four ordinal cognitive/affective states using Random Forest classifiers, and feeds those predictions into a stateful Agentic AI decision engine that triggers context-aware learning interventions.
+Remote learning and online assessments lack the visual feedback cues instructors rely on in physical classrooms to detect disengagement, confusion, or exam integrity anomalies. This project implements a complete, CPU-runnable real-time pipeline:
 
-The system provides two interfaces:
-- **Live Web Dashboard** (`dashboard.py` + `ui.html`): Streams the annotated webcam feed over MJPEG alongside real-time engagement scores, cognitive progress bars, EAR/MAR/head-pose telemetry, engagement trend history, an explainable Agentic AI decision panel, and a live event log.
-- **Desktop OpenCV Pipeline** (`main.py`): Runs the full IVP → ML → Agentic AI loop with an OpenCV HUD window for webcam, recorded video, or headless synthetic demo mode.
+**Webcam (`streamlit-webrtc`) → `ivp_processor.py` (IVP + MediaPipe Face Mesh) → `ml_inference.py` (DAiSEE Affect + Gaze-Away Anomaly) → `agentic_ai.py` (STM/SQLite LTM + Reasoning + Tools) → `main.py` (Streamlit Student & Teacher/Proctor Portals)**
+
+All connected browser tabs share a single in-process `AgenticAI` instance (`st.cache_resource`), allowing a Student session in one window to stream live telemetry, receive real-time AI Copilot nudges, and appear immediately in the Teacher/Proctor portal in another window.
 
 ---
 
 ## 2. Problem Statement
 
-Remote learners frequently disengage, experience cognitive overload, or lose focus without timely support. Manual monitoring does not scale across asynchronous or large online classrooms, while naive frame-level classifiers produce noisy alerts without temporal context or structured intervention policies. There is a need for an interpretable, lightweight, CPU-runnable system that extracts meaningful visual cues from video, models learner affective states, tracks temporal state history, and escalates interventions responsibly.
+Online learners frequently experience unnoticed confusion, boredom, or fatigue, while online exams require lightweight, explainable proctoring without intrusive cloud surveillance. Raw frame-level classifiers are noisy and produce false alarms from brief micro-glances or transient lighting changes. This project solves that gap with structured visual telemetry, temporal smoothing, grace periods, cooldown-gated priority rules, and auditable incident evidence.
 
 ---
 
 ## 3. Objectives
 
-- Build a real-time **Image & Video Processing (IVP)** pipeline implementing luminance histogram equalization, color-space conversion, facial ROI localization, 3D head-pose estimation, Sobel gradient edge density, HOG texture descriptors, and Farneback dense optical flow.
-- Extract geometric facial descriptors (**EAR**, **MAR**, **gaze ratio**, and **pitch/yaw/roll**) using **MediaPipe Face Mesh** with refined iris landmarks.
-- Predict four DAiSEE-style ordinal learner states — **Engagement**, **Boredom**, **Confusion**, and **Frustration** (each on a `0–3` scale) — using multi-output **Random Forest** classifiers.
-- Implement a transparent **Agentic AI** layer with short-term rolling memory, long-term session tracking, cooldown-controlled reasoning rules, and modular intervention tools.
-- Provide an intuitive live web dashboard and CLI workflow that runs smoothly on standard Windows laptops without requiring a dedicated GPU.
+- Implement a syllabus-aligned **Image & Video Processing (IVP)** pipeline with YCrCb luminance histogram equalization, grayscale conversion, facial ROI localization, corrected 3D head-pose estimation (`solvePnP`), morphological cleanup, Sobel edge density, HOG texture descriptors, and Farneback dense optical flow.
+- Extract geometric cues (**EAR**, **MAR**, **gaze ratio**, **pitch/yaw/roll**) and **multi-face counts** via **MediaPipe Face Mesh** (`refine_landmarks=True`), emitting standardized JSON-serializable `TelemetryEvent` messages.
+- Classify four DAiSEE-style ordinal learner states (**Engagement**, **Boredom**, **Confusion**, **Frustration**, each `0–3`) plus a **Gaze-Away proctoring anomaly** using Random Forest classifiers with three automatic fallback tiers (`trained` → `synthetic` → `heuristic`).
+- Build a stateful **Agentic AI** engine combining Short-Term Memory (rolling 60-event window), SQLite Long-Term Memory (`data/agent_memory.db`), prioritized rules (Proctoring, Room-Wide Pacing, Student Copilot), snapshot + ~10-second animated GIF incident clip recording, and post-lecture summaries.
+- Deliver an interactive **Dual-Login Streamlit Dashboard** with a built-in **Simulated Classroom (`CohortSimulator`)** for live multi-student demonstrations.
 
 ---
 
 ## 4. Key Features
 
-- **Real-time Facial Landmark & Iris Tracking**: 478-landmark MediaPipe Face Mesh (`refine_landmarks=True`) with live bounding-box and keypoint overlay.
-- **9-Feature IVP Extraction Vector**: Combines geometric cues (`ear`, `mar`, `gaze`, `pitch`, `yaw`, `roll`) with classical visual descriptors (`edge_density`, `hog_energy`, `optical_flow_mag`).
-- **4-State Affective Classification**: Independent Random Forest models for `engagement`, `boredom`, `confusion`, and `frustration` with probability-derived smooth `0–100%` dashboard metrics and model confidence.
-- **Stateful Agentic AI Loop**: Explicit Perception → Memory → Reasoning → Action architecture with 5 escalation tiers (`NONE`, `NUDGE`, `BREAK_SUGGESTION`, `CONTENT_ADJUST`, `INSTRUCTOR_ALERT`) and cooldown gating to avoid alert fatigue.
-- **Live Browser Dashboard**: Built-in multi-threaded Python HTTP server streaming MJPEG video (`/video_feed`) and live JSON state (`/api/state`) with zero external web framework dependencies.
-- **Flexible Input Modes**: Supports live laptop webcam (including Windows DirectShow fallback), recorded video files, and a synthetic `--source demo` mode that runs without a camera.
-- **DAiSEE Dataset Compatible**: Includes feature extraction scripts for the official DAiSEE video corpus plus a pre-trained synthetic fallback model so the system works out of the box.
+- **Dual-Login Web Portals (`main.py`)**:
+  - **Student Portal**: Informed consent gate, live WebRTC webcam with real-time emotion/confidence/engagement HUD overlay, personal engagement timeline, AI Copilot nudges & break suggestions, and end-of-session summary.
+  - **Teacher / Proctor Portal**: Live room analytics, session mode switching (**Lecture** vs. **Exam**), cohort confusion pacing alerts, proctoring incident log with snapshots and ~10-second animated GIF clips, simulated classroom controls (`confusion_wave`, `exam_violations`), and end-of-lecture summary dispatch.
+- **Corrected 3D Head-Pose & Multi-Face IVP (`ivp_processor.py`)**: Removes the 180° model-to-camera flip before Euler decomposition so pitch/yaw/roll accurately measure head turns, and detects multiple faces (`num_faces`, `MULTIPLE_FACES` flag) while extracting features from the largest face.
+- **Resilient ML Inference Engine (`ml_inference.py`)**: Loads pre-trained Random Forest models (`models/*.joblib`) with automatic fallback to in-memory synthetic training or deterministic rules if model files are missing or incompatible.
+- **Stateful Agentic AI (`agentic_ai.py`)**: Event-timestamp-driven timing (frame-rate independent, verified by 17 virtual-time unit tests), 1-second grace periods so brief micro-glances are never falsely flagged, cooldown timers, SQLite persistence, and modular tool execution.
 
 ---
 
@@ -47,11 +46,10 @@ Remote learners frequently disengage, experience cognitive overload, or lose foc
 | Category | Tools / Libraries |
 |---|---|
 | Language | Python 3.12 (Windows) |
-| Computer Vision & Video Processing | OpenCV (`opencv-python`), MediaPipe Face Mesh (`mediapipe`) |
-| Texture & Classical IVP | scikit-image (`skimage.feature.hog`), NumPy |
+| Web Dashboard & Live Video | Streamlit (`streamlit`), `streamlit-webrtc`, PyAV (`av`), Pillow |
+| Computer Vision & IVP | OpenCV (`opencv-python`), MediaPipe Face Mesh (`mediapipe`), scikit-image (`hog`), NumPy |
 | Machine Learning | scikit-learn (`RandomForestClassifier`, `StandardScaler`), pandas, joblib |
-| Agentic AI Layer | Custom Python state machine (`collections.deque`, `dataclasses`, `IntEnum`) |
-| Web Dashboard | Python `http.server.ThreadingHTTPServer`, MJPEG streaming, HTML5/CSS3/JavaScript |
+| Agentic AI & Persistence | Custom Python Perception/Memory/Reasoning/Tools loop, SQLite (`sqlite3`) |
 
 ---
 
@@ -59,13 +57,13 @@ Remote learners frequently disengage, experience cognitive overload, or lose foc
 
 ```mermaid
 flowchart LR
-    A["Video Source\n(Webcam / Video / Demo)"] --> B["Module 1: IVPProcessor\nivp_processor.py"]
-    B -->|"9-dim Feature Vector\n+ Annotated Frame"| C["Module 2: EngagementModel\nml_inference.py"]
-    C -->|"4 Ordinal Predictions (0-3)\n+ Class Probabilities"| D["Module 3: EngagementAgent\nagentic_ai.py"]
-    D -->|"Perceive -> Memory -> Reason -> Act"| E["Interventions & Logging\n(Nudge / Break / Difficulty / Alert)"]
-    B -->|"/video_feed (MJPEG)"| F["Web Dashboard\ndashboard.py + ui.html"]
-    C -->|"/api/state (JSON)"| F
-    D -->|"/api/state (JSON)"| F
+    A["Student Webcam\n(streamlit-webrtc / PyAV)"] --> B["Module 1: IVPProcessor\nivp_processor.py"]
+    B -->|"9-D Features +\nTelemetryEvent"| C["Module 2: InferenceEngine\nml_inference.py"]
+    C -->|"DAiSEE Affect (0-3) +\nGaze-Away Flag"| D["Module 3: AgenticAI\nagentic_ai.py"]
+    D -->|"STM (deque) +\nLTM (SQLite)"| E["ReasoningEngine\nP1 Proctor / P2 Pacing / P3 Copilot"]
+    E --> F["ToolRegistry\nUI Prompts, Teacher Alerts,\nGIF Clips, Summaries"]
+    F --> G["Student Portal\n(main.py)"]
+    F --> H["Teacher / Proctor Portal\n(main.py)"]
 ```
 
 ---
@@ -74,19 +72,17 @@ flowchart LR
 
 Implemented in [`ivp_processor.py`](ivp_processor.py):
 
-1. **Color Space Processing & Luminance Enhancement**: Converts each BGR frame to `YCrCb`, applies histogram equalization (`cv2.equalizeHist`) strictly to the luminance (`Y`) channel to normalize lighting without distorting colors, converts back to BGR/RGB, and derives a grayscale frame.
-2. **Dense Optical Flow (Motion Estimation)**: Computes Farneback dense optical flow (`cv2.calcOpticalFlowFarneback`) between consecutive grayscale frames and averages flow vector magnitudes (`cv2.cartToPolar`) as `optical_flow_mag`.
-3. **Facial Landmark Detection**: Runs MediaPipe Face Mesh (`refine_landmarks=True`) to extract eye, iris, mouth, nose tip, and chin coordinates.
-4. **Geometric Behavioural Descriptors**:
-   - **Eye Aspect Ratio (EAR)**: Ratio of vertical to horizontal eye distances averaged across both eyes (tracks eye openness / drowsiness).
-   - **Mouth Aspect Ratio (MAR)**: Ratio of vertical to horizontal mouth landmark distances (tracks yawning / speech / expression changes).
-   - **Gaze Ratio**: Normalized horizontal position of the iris centroid between inner and outer eye corners averaged across both eyes.
-   - **Head Pose Estimation (`pitch`, `yaw`, `roll`)**: Estimates 3D head orientation from 6 canonical facial landmarks via `cv2.solvePnP` (`SOLVEPNP_ITERATIVE`) and Rodrigues rotation decomposition (`cv2.Rodrigues`).
-5. **Facial ROI & Classical Texture/Edge Features**:
-   - Crops the grayscale face region of interest (ROI) from landmark extrema.
-   - **Sobel Edge Density**: Computes horizontal and vertical 3×3 Sobel gradients (`cv2.Sobel`) and returns mean gradient magnitude (`cv2.magnitude`).
-   - **HOG Energy**: Resizes the face ROI to `64×64` and computes Histogram of Oriented Gradients (`orientations=9`, `pixels_per_cell=(8, 8)`, `cells_per_block=(2, 2)`), taking the mean descriptor energy.
-6. **Morphological Cleanup Utility**: Provides an elliptical 5×5 morphological opening + closing helper (`morph_clean`) via `cv2.morphologyEx`.
+1. **Color Space & Luminance Enhancement (Units 1, 2, 7)**: Converts BGR → `YCrCb`, applies `cv2.equalizeHist` only to the luminance (`Y`) channel, converts back to BGR/RGB, and derives a grayscale image.
+2. **Dense Optical Flow (Unit 8)**: Computes Farneback optical flow (`cv2.calcOpticalFlowFarneback`) between consecutive grayscale frames and averages flow vector magnitudes (`optical_flow_mag`).
+3. **Multi-Face Landmark Detection**: Uses MediaPipe Face Mesh (`refine_landmarks=True`) to count faces (`num_faces`), flag `FACE_ABSENT` or `MULTIPLE_FACES`, and extract 468 face + 10 iris landmarks from the largest detected face.
+4. **Geometric Descriptors & Corrected Head Pose (Unit 3)**:
+   - **EAR** (Eye Aspect Ratio), **MAR** (Mouth Aspect Ratio), and **Gaze Ratio** (normalized horizontal iris centroid position).
+   - **Pitch, Yaw, Roll** via 6-point `cv2.solvePnP` (`SOLVEPNP_ITERATIVE`) with model-to-camera flip removal prior to Euler decomposition.
+5. **Classical Edge, Texture & Morphology (Units 4, 5)**:
+   - **Sobel Edge Density**: Mean 3×3 Sobel gradient magnitude over the localized grayscale face ROI.
+   - **HOG Energy**: Mean Histogram of Oriented Gradients descriptor on a `64×64` face ROI (`orientations=9`, `pixels_per_cell=(8, 8)`, `cells_per_block=(2, 2)`).
+   - **Morphological Cleanup**: `morph_clean()` applying elliptical 5×5 opening and closing (`cv2.morphologyEx`).
+6. **Standardized Output (`TelemetryEvent`)**: Emits `student_id`, `timestamp`, `face_present`, `num_faces`, `dominant_emotion`, `confidence`, `anomaly_flags`, `states`, `state_scores`, `features`, and `source` via `to_dict()` / `to_json()`.
 
 ---
 
@@ -94,35 +90,29 @@ Implemented in [`ivp_processor.py`](ivp_processor.py):
 
 Implemented in [`ml_inference.py`](ml_inference.py):
 
-- **Input Features (9 dimensions)**: `ear`, `mar`, `gaze`, `pitch`, `yaw`, `roll`, `edge_density`, `hog_energy`, `optical_flow_mag`.
-- **Preprocessing**: Feature standardization using a single fitted `StandardScaler` (`models/scaler.joblib`).
-- **Target Outputs (DAiSEE 0–3 ordinal scale)**:
-  - `engagement` (`0`: very low, `1`: low, `2`: high, `3`: very high)
-  - `boredom` (`0–3`)
-  - `confusion` (`0–3`)
-  - `frustration` (`0–3`)
-- **Model Architecture**: Four independent `RandomForestClassifier` models (`n_estimators=200`, `max_depth=8`, `class_weight="balanced"`, `random_state=42`), serialized with `joblib` in `models/`.
-- **Dashboard Probability Smoothing**: In `dashboard.py`, class probability vectors from `predict_proba()` are converted into expected ordinal scores scaled to `0–100%`, and mean maximum class probability is surfaced as **AI Confidence**, while the exact discrete `0–3` ordinal class is displayed underneath each metric.
+- **9-Dimensional Feature Vector**: `["ear", "mar", "gaze", "pitch", "yaw", "roll", "edge_density", "hog_energy", "optical_flow_mag"]`, scaled via `StandardScaler` (`models/scaler.joblib`).
+- **Affect Classification (DAiSEE 0–3 Scale)**: Four independent `RandomForestClassifier` models (`engagement.joblib`, `boredom.joblib`, `confusion.joblib`, `frustration.joblib`) predicting ordinal levels `0–3` and probability-derived expected scores (`0–100` engagement score + dominant state: `Engaged`, `Bored`, `Confused`, `Frustrated`, or `Neutral`).
+- **Gaze-Away Proctoring Anomaly (`anomaly_gaze_away.joblib`)**: Binary Random Forest classifier trained on synthetic geometric labels combined with hard angular overrides (`|yaw| > 35°` or `|pitch| > 30°`) to emit the `GAZE_AWAY` flag.
+- **Three Fallback Tiers**: `trained` (loads `./models/*.joblib`) → `synthetic` (trains in memory without overwriting existing files) → `heuristic` (deterministic rules if `scikit-learn` is unavailable).
 
 ---
 
 ## 9. Agentic AI Functionality
 
-Implemented in [`agentic_ai.py`](agentic_ai.py), structured around four explicit agent components:
+Implemented in [`agentic_ai.py`](agentic_ai.py):
 
-- **Perception (`PerceptEvent`)**: Ingests each timestep's 4-state ML prediction and `face_present` flag with a timestamp.
-- **Memory (`AgentMemory`)**: Maintains a rolling short-term buffer (`deque(maxlen=60)`), consecutive `no_face_streak`, consecutive low-engagement streak, and long-term session action history (`action_log`).
-- **Reasoning & Planning (`ReasoningEngine`)**: Evaluates prioritized, explainable rules with cooldown suppression (`cooldown_seconds=15.0` in `main.py` and `dashboard.py`, default `20.0` in `agentic_ai.py`):
+- **Perception**: Ingests `TelemetryEvent` streams throttled to ~4 Hz per student.
+- **Short-Term Memory (`ShortTermMemory`)**: Rolling 60-event deque per student smoothing frame-level noise and tracking event-timestamp streaks (face absent, gaze away, multiple faces) with a **1-second grace period** so brief glances never trigger incidents.
+- **Long-Term Memory (`LongTermMemory`)**: Persists sessions, metrics, state counts, proctoring incidents, interventions, teacher alerts, and summaries in `data/agent_memory.db` (SQLite), alongside snapshot images (`data/snapshots/`) and ~10-second animated GIF clips (`data/clips/`).
+- **Prioritized Reasoning (`ReasoningEngine`, configurable in `AgentConfig`)**:
 
-| Priority | Trigger Condition | Action Tool | Escalation Level |
-|---|---|---|---|
-| 1 | `no_face_streak >= 15` consecutive frames | `alert_instructor` | `INSTRUCTOR_ALERT` (4) |
-| 2 | Rolling mean `frustration >= 2.0` (cooldown-gated) | `adjust_content_difficulty (simplify)` | `CONTENT_ADJUST` (3) |
-| 3 | Rolling mean `confusion >= 2.0` (cooldown-gated) | `adjust_content_difficulty (add_explanation)` | `CONTENT_ADJUST` (3) |
-| 4 | `engagement <= 1` for ≥ 10 consecutive frames (cooldown-gated) | `suggest_break` | `BREAK_SUGGESTION` (2) |
-| 5 | Instantaneous `engagement <= 1` (cooldown-gated) | `nudge_learner` | `NUDGE` (1) |
+| Priority | Rule | Default Threshold & Cooldown |
+|---|---|---|
+| **P1 Proctor** | Face absent / gaze away / multiple faces → incident + snapshot + ~10s GIF clip + teacher alert | `> 4 s` / `> 5 s` / `> 2 s` in Exam mode (`×3` in Lecture mode); 1 s grace; 30 s cooldown |
+| **P2 Pacing** | Share of visible students classified as `Confused` | `> 40%` (min 3 visible students); 120 s cooldown |
+| **P3 Copilot** | Sustained confusion / boredom / frustration in a 15 s window | `>= 60%` / `60%` / `50%` of events; 60 s cooldown (180 s for break); 20 s minimum gap between prompts |
 
-- **Action / Tool Registry (`ToolRegistry`)**: Decoupled callable tools (`nudge_learner`, `suggest_break`, `adjust_content_difficulty`, `alert_instructor`, `log_event`) that can be wired to external LMS APIs, notifications, or UI alerts without modifying the reasoning policy.
+- **Tool Registry (`ToolRegistry`)**: `trigger_student_ui_prompt`, `alert_teacher_dashboard`, `log_exam_incident_clip`, and `send_post_lecture_summary`.
 
 ---
 
@@ -131,29 +121,22 @@ Implemented in [`agentic_ai.py`](agentic_ai.py), structured around four explicit
 ```text
 AI-Learner-Engagement-Monitor/
 │
-├── agentic_ai.py            # Module 3: Perception, Memory, Reasoning, and Tool Registry agent
-├── ivp_processor.py         # Module 1: Classical IVP + MediaPipe Face Mesh feature extractor
-├── ml_inference.py          # Module 2: DAiSEE / synthetic dataset builder & Random Forest models
-├── main.py                  # Desktop OpenCV runner (webcam / recorded video / demo mode)
-├── dashboard.py             # Live web dashboard backend (MJPEG video stream + /api/state JSON)
-├── ui.html                  # Real-time web dashboard frontend
-├── daisee_features.csv      # 800-row synthetic DAiSEE-style feature dataset used for fallback training
+├── main.py                       # Streamlit Dual-Login Web App (Student & Teacher/Proctor portals)
+├── ivp_processor.py              # Module 1: IVP pipeline, MediaPipe Face Mesh, TelemetryEvent
+├── ml_inference.py               # Module 2: DAiSEE affect + gaze-away Random Forest InferenceEngine
+├── agentic_ai.py                 # Module 3: STM/SQLite LTM, P1/P2/P3 ReasoningEngine, Tools, Simulator
+├── daisee_features.csv           # 800-row synthetic DAiSEE-style feature dataset
 │
-├── models/                  # Pre-trained joblib artifacts (trained on synthetic fallback dataset)
+├── models/                       # Pre-trained joblib artifacts (synthetic fallback training)
 │   ├── engagement.joblib
 │   ├── boredom.joblib
 │   ├── confusion.joblib
 │   ├── frustration.joblib
+│   ├── anomaly_gaze_away.joblib
 │   └── scaler.joblib
 │
-├── screenshots/             # Actual screenshots from the running Windows application
-│   ├── 01-live-webcam-face-landmarks.jpg
-│   ├── 02-cognitive-indicators-agentic-engine.png
-│   ├── 03-engagement-trend-models-event-log.png
-│   └── 04-ai-recommendation-panel.png
-│
-├── requirements.txt         # Pinned Python dependencies
-├── .gitignore               # Excludes venv, caches, secrets, IDE files, and raw datasets
+├── requirements.txt              # Pinned Windows-compatible Python dependencies
+├── .gitignore                    # Excludes venv, caches, secrets, and runtime data/ (SQLite/clips)
 └── README.md
 ```
 
@@ -163,14 +146,10 @@ AI-Learner-Engagement-Monitor/
 
 ### Prerequisites
 - **Windows 10 / 11** (64-bit)
-- **Python 3.12** (recommended — `mediapipe==0.10.21` provides prebuilt Windows wheels for Python 3.12 and includes the `mp.solutions.face_mesh` API; Python 3.13 is not supported by this MediaPipe version).
-- A working laptop webcam (optional if running in `--source demo` or `--source video` mode).
+- **Python 3.12** (recommended — `mediapipe==0.10.21` provides prebuilt Windows wheels for Python 3.12 with `mp.solutions.face_mesh` and requires `protobuf<5`).
+- A laptop webcam for live testing (the Teacher portal also includes a simulated classroom mode that works without a camera).
 
-Check your Python version in PowerShell:
-```powershell
-py -3.12 --version
-```
-If Python 3.12 is not installed, you can install it via `winget`:
+Install Python 3.12 if needed:
 ```powershell
 winget install --id Python.Python.3.12 --exact --scope user
 ```
@@ -193,111 +172,77 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Pinned core dependencies in [`requirements.txt`](requirements.txt):
-- `opencv-python==4.10.0.84`
-- `mediapipe==0.10.21`
-- `scikit-image==0.24.0`
-- `scikit-learn==1.5.1`
-- `pandas==2.2.2`
-- `numpy==1.26.4`
-- `joblib==1.4.2`
+> **Important dependency note:** [`requirements.txt`](requirements.txt) pins `mediapipe==0.10.21`, `protobuf>=4.25.3,<5`, `streamlit>=1.37,<1.45`, and `streamlit-webrtc>=0.47,<0.60` so MediaPipe's legacy `mp.solutions.face_mesh` API and Streamlit's `st.fragment` run cleanly together without `protobuf` version conflicts on Windows.
 
 ---
 
 ## 13. How to Run the Project
 
-### Option A: Live Web Dashboard (Recommended)
-Starts the live webcam capture, IVP + ML + Agentic AI pipeline, and opens the browser dashboard automatically at `http://127.0.0.1:8000`:
+### Run the Streamlit Web Application
 ```powershell
-.\venv\Scripts\python.exe dashboard.py
+.\venv\Scripts\python.exe -m streamlit run main.py
 ```
-Press `Ctrl+C` in the terminal to stop the server and release the webcam cleanly.
+Open **http://localhost:8501** in your browser (browser camera access works on `localhost`; remote hosts require HTTPS).
 
-Additional dashboard options:
+#### Demo Login Accounts
+| Role | Username | Password |
+|---|---|---|
+| Teacher / Proctor | `teacher` | `teach123` |
+| Student | `student1` (also `student2`, `student3`) | `pass1` (`pass2`, `pass3`) |
+
+*(Demo authentication only. Configure custom accounts via the `EMOLEARN_USERS` JSON environment variable or replace `authenticate()` in `main.py` before any real deployment.)*
+
+#### 2-Minute Demo Walkthrough
+1. **Window A (Student):** Sign in as `student1` / `pass1`, check the consent box, click **START** on the webcam feed, and allow camera access.
+2. **Window B (Teacher/Proctor):** Open a second browser window/profile, sign in as `teacher` / `teach123`, and enable **Run simulated classroom** in the sidebar:
+   - Select `confusion_wave` → after ~15 s, cohort confusion crosses 40% and fires a high-priority pacing alert.
+   - Select `exam_violations` → proctoring incidents appear for gaze-away, absence, and multiple faces (while brief 2 s glances are ignored).
+3. **Live Exam Proctoring:** Switch to **Exam** mode and look away > 5 s, cover the camera > 4 s, or bring a second face into view to generate a logged incident with snapshot + ~10 s animated GIF clip.
+4. Click **End session & get summary** (Student) or **End lecture & send summaries** (Teacher) to generate session summaries.
+
+### Verify Modules Independently (No Camera Required)
 ```powershell
-# Run dashboard in synthetic demo mode (no webcam required)
-.\venv\Scripts\python.exe dashboard.py --source demo
-
-# Run dashboard on a recorded video file
-.\venv\Scripts\python.exe dashboard.py --source video --video_path "path\to\video.mp4"
-
-# Use a custom port without auto-opening a browser tab
-.\venv\Scripts\python.exe dashboard.py --port 8080 --no-browser
-```
-
-### Option B: Desktop OpenCV Window (`main.py`)
-```powershell
-# Live webcam (press 'q' in the video window to quit)
-.\venv\Scripts\python.exe main.py --source webcam
-
-# Synthetic headless demo mode (150 frames by default)
-.\venv\Scripts\python.exe main.py --source demo
-
-# Recorded video file
-.\venv\Scripts\python.exe main.py --source video --video_path "path\to\video.mp4"
-```
-
-### Option C: Verify Individual Modules
-```powershell
-.\venv\Scripts\python.exe ivp_processor.py   # Runs 5 synthetic frames and prints 9-dim feature vectors
-.\venv\Scripts\python.exe agentic_ai.py      # Simulates a disengaging learner and prints agent actions
-.\venv\Scripts\python.exe ml_inference.py    # Retrains models on synthetic fallback data and saves ./models
+.\venv\Scripts\python.exe ivp_processor.py   # Runs 5 synthetic frames and prints TelemetryEvent JSON
+.\venv\Scripts\python.exe agentic_ai.py      # Runs 17 virtual-time tests (proctoring, copilot, cohort, SQLite, GIF clips)
+.\venv\Scripts\python.exe ml_inference.py    # Retrains/refreshes ./models on synthetic fallback data
 ```
 
 ---
 
-## 14. Screenshots
+## 14. Screenshots & Demonstration Video
 
-All screenshots below were captured directly from the live application running on Windows (`dashboard.py` with live laptop webcam input).
-
-### Live Webcam Monitoring, Face Mesh Landmarks & Learner State Cards
-![Live Webcam Monitoring and Learner State Analysis](screenshots/01-live-webcam-face-landmarks.jpg)
-
-### Cognitive State Indicators, Agentic AI Decision Engine & Session Analytics
-![Cognitive State Indicators and Agentic AI Decision Engine](screenshots/02-cognitive-indicators-agentic-engine.png)
-
-### Engagement Trend Over Time, ML Model Status & Live AI Event Log
-![Engagement Trend, ML Model Status and AI Event Log](screenshots/03-engagement-trend-models-event-log.png)
-
-### Adaptive AI Recommendation Panel
-![AI Recommendation Panel](screenshots/04-ai-recommendation-panel.png)
+- **Screenshots:** Capture fresh screenshots of the **Student Portal**, **Teacher/Proctor Portal**, **Simulated Classroom**, and **Proctoring Incident Review** tabs while running `streamlit run main.py`, and add them under `screenshots/`.
+- **Demonstration Video:** Place a short screen recording under `demo/project-demo.mp4` (if under GitHub's 100 MB file limit) or attach larger HD recordings via **GitHub Releases** or **Git LFS**.
 
 ---
 
-## 15. Demonstration Video
+## 15. Model Training and Dataset Information
 
-> **Note:** A recorded application walkthrough can be placed in `demo/project-demo.mp4` (if under GitHub's 100 MB file limit) or published via **GitHub Releases** / **Git LFS** for larger HD recordings. Once uploaded, link or view the demo directly from the `demo/` folder or the repository's **Releases** tab.
-
----
-
-## 16. Model Training and Dataset Information
-
-- **Included Pre-Trained Models (`models/*.joblib` & `daisee_features.csv`)**: The models shipped in `models/` were trained using the **800-sample synthetic DAiSEE-style fallback dataset** generated by `synthetic_dataset(n_samples=800, seed=42)` in [`ml_inference.py`](ml_inference.py). This ensures the entire IVP → ML → Agentic AI system is immediately runnable and testable without downloading the external dataset. Predictions produced by these bundled models reflect the hand-designed synthetic correlations rather than real-world benchmark accuracy.
-- **Training on the Real DAiSEE Dataset**: To train on the real [DAiSEE (Dataset for Affective States in E-Environments)](https://people.iith.ac.in/vineethnb/resources/daisee/index.html) corpus, download and extract DAiSEE so you have `Dataset/` (`Train/Test/Validation`) and `Labels/TrainLabels.csv`, then run:
+- **Bundled Pre-Trained Models (`models/*.joblib` & `daisee_features.csv`)**: Trained on the **800-sample synthetic DAiSEE-style fallback dataset** generated by `synthetic_dataset(n_samples=800, seed=42)` in [`ml_inference.py`](ml_inference.py). Predictions reflect the synthetic geometric/motion correlations rather than benchmarked real-world accuracy.
+- **Gaze-Away Classifier (`models/anomaly_gaze_away.joblib`)**: Because the public DAiSEE dataset contains only affect labels and no proctoring labels, the gaze-away model is trained on synthetic geometry-derived labels combined with hard yaw/pitch rules.
+- **Training on the Real DAiSEE Dataset**: Download [DAiSEE](https://people.iith.ac.in/vineethnb/resources/daisee/index.html) (`Dataset/` and `Labels/TrainLabels.csv`) and run:
   ```powershell
   .\venv\Scripts\python.exe ml_inference.py `
       --daisee_root "path\to\DAiSEE\Dataset" `
       --labels_csv "path\to\DAiSEE\Labels\TrainLabels.csv" `
       --limit 200
   ```
-  This extracts real IVP features across sampled clip frames (`sample_every_n=5`), evaluates accuracy and macro-F1 on a stratified 80/20 split, and overwrites `./models` with the newly trained classifiers.
 
 ---
 
-## 17. Limitations
+## 16. Limitations
 
-- **Synthetic Fallback Models by Default**: Until retrained on the full real DAiSEE video corpus, affect classification relies on synthetic feature-to-label correlations and should be treated as a working prototype rather than a clinically or pedagogically validated classifier.
-- **Single-Learner Tracking**: `IVPProcessor` defaults to `max_num_faces=1` and is designed for one-to-one learner webcam monitoring rather than crowded classrooms.
-- **Rule-Based Agent Policy**: The `ReasoningEngine` uses deterministic thresholds and cooldown timers rather than learned reinforcement learning or LLM-backed conversational tutoring.
-- **Lighting & Occlusion Sensitivity**: Landmark detection and optical flow quality degrade under severe backlighting, heavy face occlusion, or low-resolution cameras (partially mitigated by YCrCb luminance equalization).
-- **Local Privacy & Storage**: Video processing runs locally on CPU without cloud transmission; however, any production deployment in educational settings requires explicit learner consent and institutional privacy review.
+- **Synthetic Fallback Models by Default**: Unless retrained on the real DAiSEE video dataset (`--daisee_root` / `--labels_csv`), affect models rely on synthetic features and confidence values are not calibrated probabilities.
+- **Synthetic Proctoring Labels**: DAiSEE has no proctoring ground truth, so gaze-away detection relies on synthetic geometry labels + hard yaw/pitch thresholds.
+- **Advisory Flags Only**: Automated proctoring alerts are advisory; a human reviewer must verify every logged incident. Informed consent and data retention policies are required for any real deployment.
+- **Single-Process Architecture**: Teacher and student portals share one in-process `AgenticAI` instance (`st.cache_resource`) and must connect to the same Streamlit server process.
+- **Demo Authentication**: Built-in demo credentials in `main.py` are intended strictly for local academic demonstration and must be replaced with real identity/SSO authentication for production use.
 
 ---
 
-## 18. Future Improvements
+## 17. Future Improvements
 
-- Train and benchmark the classifiers on the full real DAiSEE dataset (and evaluate temporal sequence models such as 1D-CNN, LSTM, or gradient-boosted trees alongside Random Forests).
-- Add calibration for individual learners' baseline EAR, MAR, and neutral head pose during the first few seconds of a session.
-- Integrate `ToolRegistry` actions with real LMS webhooks, desktop notifications, or an adaptive quiz/hint generator.
-- Persist session analytics and intervention timelines to SQLite or downloadable CSV/PDF reports.
-- Support multi-learner monitoring and configurable agent threshold profiles directly from the web UI.
+- Train and evaluate models on the full real DAiSEE dataset (and compare temporal architectures such as LSTM / 1D-CNN against Random Forest baselines).
+- Collect labeled real-world proctoring data to replace the synthetic gaze-away model and add per-student neutral-pose calibration.
+- Replace in-process shared state with Redis/WebSockets and PostgreSQL for multi-server classrooms.
+- Integrate real authentication (OAuth/SSO) and LMS webhooks (Moodle/Canvas) for automated instructor notifications and adaptive study recommendations.

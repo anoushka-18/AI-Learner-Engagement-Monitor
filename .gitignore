@@ -32,10 +32,17 @@ __MACOSX/
 # Environment variables, secrets, and credentials
 .env
 .env.*
+.streamlit/secrets.toml
 *.pem
 *.key
 secrets.*
 credentials*.json
+
+# Runtime proctoring database, snapshots, and incident clips (privacy)
+data/
+*.db
+*.sqlite
+*.sqlite3
 
 # Logs and temporary files
 *.log
