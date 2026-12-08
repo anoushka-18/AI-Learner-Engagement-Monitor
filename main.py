@@ -34,6 +34,12 @@ from datetime import datetime
 from functools import partial
 from typing import Optional
 
+# On Windows, MediaPipe's native bindings must load before pandas/pyarrow to avoid DLL conflicts.
+try:
+    import mediapipe as _mp  # noqa: F401
+except ImportError:
+    pass
+
 import cv2
 import numpy as np
 import pandas as pd
