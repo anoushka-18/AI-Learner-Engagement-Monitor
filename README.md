@@ -140,6 +140,9 @@ AI-Learner-Engagement-Monitor/
 │   ├── 02-student-dashboard-live-webcam.jpg
 │   └── 03-teacher-proctor-dashboard.png
 │
+├── demo/                         # Application screen recording (add project-demo.mp4 here)
+│   └── README.md
+│
 ├── requirements.txt              # Pinned Windows-compatible Python dependencies
 ├── .gitignore                    # Excludes venv, caches, secrets, and runtime data/ (SQLite/clips)
 └── README.md
@@ -227,7 +230,8 @@ All screenshots below were captured directly from the live Streamlit application
 ### Teacher / Proctor Dashboard — Exam Mode, Cohort Tracker, Alerts & Roster
 ![Teacher and Proctor Dashboard](screenshots/03-teacher-proctor-dashboard.png)
 
-- **Demonstration Video:** Place a short screen recording under `demo/project-demo.mp4` (if under GitHub's 100 MB file limit) or attach larger HD recordings via **GitHub Releases** or **Git LFS**.
+### Demonstration Video
+- Watch or download the walkthrough recording once uploaded: [`demo/project-demo.mp4`](demo/project-demo.mp4) (see [`demo/README.md`](demo/README.md) for upload and size guidelines).
 
 ---
 
