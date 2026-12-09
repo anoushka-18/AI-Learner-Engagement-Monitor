@@ -135,6 +135,11 @@ AI-Learner-Engagement-Monitor/
 │   ├── anomaly_gaze_away.joblib
 │   └── scaler.joblib
 │
+├── screenshots/                  # Actual screenshots from the running Streamlit application
+│   ├── 01-login-portal.png
+│   ├── 02-student-dashboard-live-webcam.jpg
+│   └── 03-teacher-proctor-dashboard.png
+│
 ├── requirements.txt              # Pinned Windows-compatible Python dependencies
 ├── .gitignore                    # Excludes venv, caches, secrets, and runtime data/ (SQLite/clips)
 └── README.md
@@ -211,7 +216,17 @@ Open **http://localhost:8501** in your browser (browser camera access works on `
 
 ## 14. Screenshots & Demonstration Video
 
-- **Screenshots:** Capture fresh screenshots of the **Student Portal**, **Teacher/Proctor Portal**, **Simulated Classroom**, and **Proctoring Incident Review** tabs while running `streamlit run main.py`, and add them under `screenshots/`.
+All screenshots below were captured directly from the live Streamlit application running on Windows (`streamlit run main.py`).
+
+### Dual-Login Portal (Student & Teacher/Proctor)
+![Dual-Login Portal](screenshots/01-login-portal.png)
+
+### Student Dashboard — Live WebRTC Webcam, Affect Levels, Timeline & AI Copilot
+![Student Dashboard with Live Webcam and AI Copilot](screenshots/02-student-dashboard-live-webcam.jpg)
+
+### Teacher / Proctor Dashboard — Exam Mode, Cohort Tracker, Alerts & Roster
+![Teacher and Proctor Dashboard](screenshots/03-teacher-proctor-dashboard.png)
+
 - **Demonstration Video:** Place a short screen recording under `demo/project-demo.mp4` (if under GitHub's 100 MB file limit) or attach larger HD recordings via **GitHub Releases** or **Git LFS**.
 
 ---
