@@ -140,7 +140,8 @@ AI-Learner-Engagement-Monitor/
 │   ├── 02-student-dashboard-live-webcam.jpg
 │   └── 03-teacher-proctor-dashboard.png
 │
-├── demo/                         # Application screen recording (add project-demo.mp4 here)
+├── demo/                         # Application screen recording
+│   ├── project-demo.mp4
 │   └── README.md
 │
 ├── requirements.txt              # Pinned Windows-compatible Python dependencies
@@ -231,7 +232,7 @@ All screenshots below were captured directly from the live Streamlit application
 ![Teacher and Proctor Dashboard](screenshots/03-teacher-proctor-dashboard.png)
 
 ### Demonstration Video
-- Watch or download the walkthrough recording once uploaded: [`demo/project-demo.mp4`](demo/project-demo.mp4) (see [`demo/README.md`](demo/README.md) for upload and size guidelines).
+- Watch or download the full walkthrough recording of the running Streamlit Student & Teacher/Proctor portals: **[`demo/project-demo.mp4`](demo/project-demo.mp4)** (~70 MB, MP4).
 
 ---
 
